@@ -62,8 +62,8 @@
             <input type="text" id="nama_pemohon" required class="w-full border rounded p-2" placeholder="Contoh: Budi Santoso">
           </div>
           <div>
-            <label class="block text-sm font-medium mb-1">No. HP / WhatsApp (Tanda - otomatis diabaikan)</label>
-            <input type="text" id="no_hp" required class="w-full border rounded p-2" placeholder="0812-3456-7890">
+            <label class="block text-sm font-medium mb-1">No. HP / WhatsApp (Bisa langsung paste dari WA)</label>
+            <input type="text" id="no_hp" required class="w-full border rounded p-2 font-mono" placeholder="Contoh: +62 812-3456-7890">
           </div>
           <div>
             <label class="block text-sm font-medium mb-1">Plafon Pembiayaan (Rp)</label>
@@ -231,8 +231,8 @@
           <input type="text" id="edit-nama" required class="w-full border rounded p-2">
         </div>
         <div>
-          <label class="block text-sm font-medium mb-1">No. HP / WhatsApp (Tanda - otomatis diabaikan)</label>
-          <input type="text" id="edit-hp" class="w-full border rounded p-2">
+          <label class="block text-sm font-medium mb-1">No. HP / WhatsApp (Bisa langsung paste dari WA)</label>
+          <input type="text" id="edit-hp" class="w-full border rounded p-2 font-mono">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Tanggal Akad</label>
@@ -318,8 +318,25 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
     let config = { tipe_margin: 'BULANAN', persen_margin: 1.5, pembulatan_angsuran: 1000, tenor_tersedia: '3,6,12,24' };
     let dataPembiayaan = [];
 
-    // Fungsi pembersih nomor HP: hapus tanda -, +, spasi, dan karakter selain angka
+    // Hapus semua karakter non-angka (-, +, spasi, titik, dll)
     const bersihkanNomorHp = (teks) => (teks || '').replace(/\D/g, '');
+
+    // Pasang pembersih otomatis saat paste/ketik di kolom No. HP Admin & Edit
+    function pasangPembersihHp(idInput) {
+      const el = document.getElementById(idInput);
+      const handler = (e) => {
+        let mentah = e.target.value;
+        if (e.type === 'paste' && e.clipboardData) {
+          e.preventDefault();
+          mentah = e.clipboardData.getData('text');
+        }
+        e.target.value = bersihkanNomorHp(mentah);
+      };
+      el.addEventListener('paste', handler);
+      el.addEventListener('input', handler);
+    }
+    pasangPembersihHp('no_hp');
+    pasangPembersihHp('edit-hp');
 
     const rupiah = (angka) => {
       const num = Number(angka) || 0;
@@ -506,9 +523,15 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       const sim = hitungSimulasi();
       const noHpBersih = bersihkanNomorHp(document.getElementById('no_hp').value);
 
+      if (noHpBersih.length < 6) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan & Aktifkan Pembiayaan';
+        return alert('Nomor HP harus memiliki minimal 6 digit angka.');
+      }
+
       const payload = {
         nama_pemohon: document.getElementById('nama_pemohon').value,
-        no_hp: noHpBersih, // simpan bersih tanpa tanda strip (-)
+        no_hp: noHpBersih,
         plafon: sim.plafon,
         tenor: sim.tenor,
         tipe_margin: sim.tipe,
@@ -599,7 +622,7 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
           <tr class="${rowBg}">
             <td class="p-3">
               <div class="font-bold">${item.nama_pemohon}</div>
-              <div class="text-xs text-slate-500">${item.no_hp || '-'} | Tgl: ${item.tanggal_akad}</div>
+              <div class="text-xs text-slate-500">${bersihkanNomorHp(item.no_hp) || '-'} | Tgl: ${item.tanggal_akad}</div>
             </td>
             <td class="p-3">
               <div>${rupiah(item.plafon)}</div>
@@ -656,7 +679,7 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       if (!item) return;
       document.getElementById('edit-id').value = item.id;
       document.getElementById('edit-nama').value = item.nama_pemohon;
-      document.getElementById('edit-hp').value = item.no_hp || '';
+      document.getElementById('edit-hp').value = bersihkanNomorHp(item.no_hp);
       document.getElementById('edit-tanggal').value = item.tanggal_akad;
       document.getElementById('edit-status').value = item.status;
       document.getElementById('modal-edit').classList.remove('hidden');
@@ -673,7 +696,7 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
 
       const payload = {
         nama_pemohon: document.getElementById('edit-nama').value,
-        no_hp: noHpBersih, // simpan bersih tanpa tanda strip (-)
+        no_hp: noHpBersih,
         tanggal_akad: document.getElementById('edit-tanggal').value,
         status: document.getElementById('edit-status').value
       };
