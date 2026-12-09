@@ -146,7 +146,19 @@
             <div id="lap-piutang" class="text-xl font-bold text-amber-900 mt-1">Rp 0</div>
           </div>
         </div>
-        <p class="text-sm text-slate-500 mb-4">* Klik tombol <strong>Cetak</strong> di menu Buku Angsuran untuk mencetak rincian akad/struk nasabah tertentu.</p>
+
+        <!-- Pemilih Peserta Siap Cetak -->
+        <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg mb-6">
+          <label class="block text-sm font-bold text-slate-700 mb-2">Pilih Peserta untuk Dicetak Rincian / Kartu Angsurannya:</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="pilih-cetak-nasabah" onchange="pilihDariDropdownCetak()" class="flex-1 border rounded-lg p-2.5 text-sm bg-white font-medium">
+              <option value="">-- Pilih Nama Peserta --</option>
+            </select>
+            <button type="button" onclick="window.print()" id="btn-print-atas" disabled class="bg-slate-800 disabled:bg-slate-300 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-bold">
+              Cetak / Simpan PDF
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Area Khusus Cetak Struk / Akad Nasabah (Tanpa Persentase) -->
@@ -318,10 +330,8 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
     let config = { tipe_margin: 'BULANAN', persen_margin: 1.5, pembulatan_angsuran: 1000, tenor_tersedia: '3,6,12,24' };
     let dataPembiayaan = [];
 
-    // Hapus semua karakter non-angka (-, +, spasi, titik, dll)
     const bersihkanNomorHp = (teks) => (teks || '').replace(/\D/g, '');
 
-    // Pasang pembersih otomatis saat paste/ketik di kolom No. HP Admin & Edit
     function pasangPembersihHp(idInput) {
       const el = document.getElementById(idInput);
       const handler = (e) => {
@@ -382,12 +392,18 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       document.getElementById('alert-pesan').innerHTML = 'URL & Publishable Key Supabase belum diisi di dalam file <code>index.html</code>.';
     }
 
-    function bukaTab(namaTab) {
+    function tampilkanPanelTab(namaTab) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('bg-emerald-900'));
       document.getElementById('tab-' + namaTab).classList.remove('hidden');
       document.getElementById('btn-' + namaTab).classList.add('bg-emerald-900');
-      if (namaTab === 'angsuran' || namaTab === 'laporan') muatDataPembiayaan();
+    }
+
+    function bukaTab(namaTab) {
+      tampilkanPanelTab(namaTab);
+      if (namaTab === 'angsuran' || namaTab === 'laporan') {
+        muatDataPembiayaan();
+      }
     }
 
     // 1. Muat Pengaturan dari Database
@@ -564,6 +580,8 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       if (!db) return;
       const { data, error } = await db.from('pembiayaan').select('*').order('created_at', { ascending: false });
       const tbody = document.getElementById('tabel-pembiayaan');
+      const selectCetak = document.getElementById('pilih-cetak-nasabah');
+      const idTerpilihSebelumnya = selectCetak ? selectCetak.value : '';
 
       if (error) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-600">Error: ${error.message}</td></tr>`;
@@ -571,6 +589,7 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       }
       if (!data || data.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data pembiayaan.</td></tr>`;
+        if (selectCetak) selectCetak.innerHTML = `<option value="">-- Belum Ada Data Peserta --</option>`;
         document.getElementById('lap-plafon').textContent = rupiah(0);
         document.getElementById('lap-tertagih').textContent = rupiah(0);
         document.getElementById('lap-piutang').textContent = rupiah(0);
@@ -581,6 +600,13 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       data.sort((a, b) => (a.status === 'MENUNGGU_ACC' ? -1 : 1) - (b.status === 'MENUNGGU_ACC' ? -1 : 1));
       dataPembiayaan = data;
       tbody.innerHTML = '';
+
+      // Isi ulang dropdown pilih nasabah di Tab 3 (Laporan & Cetak)
+      if (selectCetak) {
+        selectCetak.innerHTML = `<option value="">-- Pilih Nama Peserta (${data.length} data) --</option>` +
+          data.map(p => `<option value="${p.id}">${p.nama_pemohon} — ${rupiah(p.plafon)} (${p.tenor} bln) [${p.status}]</option>`).join('');
+        if (idTerpilihSebelumnya) selectCetak.value = idTerpilihSebelumnya;
+      }
 
       let totPlafon = 0, totPiutang = 0, totTertagih = 0;
 
@@ -748,15 +774,42 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
     }
 
     // 4. Cetak Rincian / Struk Nasabah (Tanpa Persentase)
+    function pilihDariDropdownCetak() {
+      const id = document.getElementById('pilih-cetak-nasabah').value;
+      if (!id) {
+        document.getElementById('area-cetak').classList.add('hidden');
+        document.getElementById('btn-print-atas').disabled = true;
+        return;
+      }
+      cetakStruk(id);
+    }
+
     async function cetakStruk(id) {
-      const item = dataPembiayaan.find(p => p.id === id);
+      if (!db || !id) return;
+
+      // Pastikan data daftar tersedia agar dropdown terisi semua peserta
+      if (dataPembiayaan.length === 0) {
+        await muatDataPembiayaan();
+      }
+
+      // Ambil data persis milik ID yang diklik langsung dari database
+      const { data: item, error } = await db.from('pembiayaan').select('*').eq('id', id).single();
+      if (error || !item) {
+        return alert('Data peserta tidak ditemukan.');
+      }
+
       const { data: riwayat } = await db.from('angsuran').select('*').eq('pembiayaan_id', id).order('angsuran_ke', { ascending: true });
 
       const angsuranAkhir = item.tenor > 1
         ? Number((Number(item.total_tagihan) - (Number(item.angsuran_per_bulan) * (item.tenor - 1))).toFixed(2))
         : Number(item.total_tagihan);
 
-      bukaTab('laporan');
+      // Pindah ke tab laporan tanpa mereset pilihan cetak
+      tampilkanPanelTab('laporan');
+      const selectCetak = document.getElementById('pilih-cetak-nasabah');
+      if (selectCetak) selectCetak.value = id;
+      document.getElementById('btn-print-atas').disabled = false;
+
       document.getElementById('area-cetak').classList.remove('hidden');
       document.getElementById('cetak-tanggal').textContent = 'Dicetak pada: ' + new Date().toLocaleDateString('id-ID');
 
