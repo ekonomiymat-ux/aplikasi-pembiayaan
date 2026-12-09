@@ -141,7 +141,7 @@
         <p class="text-sm text-slate-500 mb-4">* Klik tombol <strong>Cetak</strong> di menu Buku Angsuran untuk mencetak rincian akad/struk nasabah tertentu.</p>
       </div>
 
-      <!-- Area Khusus Cetak Struk / Akad Nasabah -->
+      <!-- Area Khusus Cetak Struk / Akad Nasabah (Tanpa Persentase) -->
       <div id="area-cetak" class="hidden print-only border p-6 rounded bg-white">
         <div class="text-center border-b pb-3 mb-4">
           <h3 class="text-xl font-bold uppercase">Bukti Rincian Pembiayaan & Angsuran</h3>
@@ -639,7 +639,7 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       muatDataPembiayaan();
     }
 
-    // 4. Cetak Rincian / Struk Nasabah
+    // 4. Cetak Rincian / Struk Nasabah (Tanpa Persentase)
     async function cetakStruk(id) {
       const item = dataPembiayaan.find(p => p.id === id);
       const { data: riwayat } = await db.from('angsuran').select('*').eq('pembiayaan_id', id).order('angsuran_ke', { ascending: true });
@@ -647,10 +647,6 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       const angsuranAkhir = item.tenor > 1
         ? Number((Number(item.total_tagihan) - (Number(item.angsuran_per_bulan) * (item.tenor - 1))).toFixed(2))
         : Number(item.total_tagihan);
-
-      const labelMargin = item.tipe_margin === 'KESELURUHAN'
-        ? `${item.persen_margin}% Keseluruhan`
-        : `${item.persen_margin}% / bulan`;
 
       bukaTab('laporan');
       document.getElementById('area-cetak').classList.remove('hidden');
@@ -661,7 +657,7 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
           <div><strong>Nama Nasabah:</strong> ${item.nama_pemohon}</div>
           <div><strong>Tanggal Akad:</strong> ${item.tanggal_akad}</div>
           <div><strong>Plafon Pokok:</strong> ${rupiah(item.plafon)}</div>
-          <div><strong>Tenor & Margin:</strong> ${item.tenor} Bulan (${labelMargin})</div>
+          <div><strong>Tenor:</strong> ${item.tenor} Bulan</div>
           <div><strong>Total Tagihan:</strong> ${rupiah(item.total_tagihan)}</div>
           <div><strong>Angsuran Reguler:</strong> ${rupiah(item.angsuran_per_bulan)}</div>
           <div><strong>Angsuran Terakhir:</strong> ${rupiah(angsuranAkhir)}</div>
