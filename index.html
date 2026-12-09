@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aplikasi Pembiayaan</title>
+  <title>Aplikasi Pembiayaan (Admin)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -123,7 +123,7 @@
     <!-- TAB 3: LAPORAN & CETAK STRUK -->
     <section id="tab-laporan" class="tab-content hidden bg-white p-6 rounded-lg shadow">
       <div class="no-print">
-        <h2 class="text-lg font-bold mb-4 border-b pb-2">Ringkasan Laporan Keuangan</h2>
+        <h2 class="text-lg font-bold mb-4 border-b pb-2">Ringkasan Laporan Keuangan (Peserta Aktif & Lunas)</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div class="bg-blue-50 border border-blue-200 p-4 rounded">
             <div class="text-xs text-blue-700 font-semibold">TOTAL PLAFON TERSALURKAN</div>
@@ -512,9 +512,12 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       let totPlafon = 0, totPiutang = 0, totTertagih = 0;
 
       data.forEach(item => {
-        totPlafon += Number(item.plafon);
-        totPiutang += Number(item.sisa_tagihan);
-        totTertagih += (Number(item.total_tagihan) - Number(item.sisa_tagihan));
+        // Hanya hitung yang sudah di-ACC (AKTIF / LUNAS) ke laporan keuangan
+        if (item.status !== 'MENUNGGU ACC') {
+          totPlafon += Number(item.plafon);
+          totPiutang += Number(item.sisa_tagihan);
+          totTertagih += (Number(item.total_tagihan) - Number(item.sisa_tagihan));
+        }
 
         const angsuranAkhir = item.tenor > 1
           ? Number((Number(item.total_tagihan) - (Number(item.angsuran_per_bulan) * (item.tenor - 1))).toFixed(2))
@@ -528,19 +531,25 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
           ? `${item.persen_margin}% total`
           : `${item.persen_margin}%/bln`;
 
-        const badge = item.status === 'LUNAS'
-          ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold">LUNAS</span>'
-          : '<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold">AKTIF</span>';
+        let badge = '<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold">AKTIF</span>';
+        if (item.status === 'LUNAS') {
+          badge = '<span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold">LUNAS</span>';
+        } else if (item.status === 'MENUNGGU ACC') {
+          badge = '<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">MENUNGGU ACC</span>';
+        }
 
-        const btnBayar = item.status === 'AKTIF'
-          ? `<button onclick="bayarAngsuran('${item.id}', ${item.angsuran_per_bulan}, ${item.sisa_tagihan})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-bold">Bayar</button>`
-          : '';
+        let btnUtama = '';
+        if (item.status === 'MENUNGGU ACC') {
+          btnUtama = `<button onclick="accPembiayaan('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-bold">ACC</button>`;
+        } else if (item.status === 'AKTIF') {
+          btnUtama = `<button onclick="bayarAngsuran('${item.id}', ${item.angsuran_per_bulan}, ${item.sisa_tagihan})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-bold">Bayar</button>`;
+        }
 
         tbody.innerHTML += `
-          <tr class="hover:bg-slate-50">
+          <tr class="hover:bg-slate-50 ${item.status === 'MENUNGGU ACC' ? 'bg-blue-50/40' : ''}">
             <td class="p-3">
               <div class="font-bold">${item.nama_pemohon}</div>
-              <div class="text-xs text-slate-500">${item.no_hp || '-'} | Akad: ${item.tanggal_akad}</div>
+              <div class="text-xs text-slate-500">${item.no_hp || '-'} | Tgl: ${item.tanggal_akad}</div>
             </td>
             <td class="p-3">
               <div>${rupiah(item.plafon)}</div>
@@ -554,9 +563,9 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
             <td class="p-3">${badge}</td>
             <td class="p-3 text-center whitespace-nowrap">
               <div class="flex justify-center gap-1">
-                ${btnBayar}
+                ${btnUtama}
                 <button onclick="cetakStruk('${item.id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded text-xs">Cetak</button>
-                <button onclick="bukaModalEdit('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs">Edit</button>
+                <button onclick="bukaModalEdit('${item.id}')" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-xs">Edit</button>
                 <button onclick="hapusPembiayaan('${item.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs">Hapus</button>
               </div>
             </td>
@@ -567,6 +576,22 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       document.getElementById('lap-plafon').textContent = rupiah(totPlafon);
       document.getElementById('lap-tertagih').textContent = rupiah(totTertagih);
       document.getElementById('lap-piutang').textContent = rupiah(totPiutang);
+    }
+
+    // Setujui (ACC) Pengajuan dari Peserta
+    async function accPembiayaan(id) {
+      const item = dataPembiayaan.find(p => p.id === id);
+      if (!item) return;
+      if (!confirm(`Setujui (ACC) pengajuan pembiayaan atas nama "${item.nama_pemohon}" sebesar ${rupiah(item.plafon)}?`)) return;
+
+      const tglHariIni = new Date().toISOString().split('T')[0];
+      const { error } = await db.from('pembiayaan').update({ status: 'AKTIF', tanggal_akad: tglHariIni }).eq('id', id);
+      if (!error) {
+        alert('Pengajuan berhasil di-ACC dan status berubah menjadi AKTIF!');
+        muatDataPembiayaan();
+      } else {
+        alert('Gagal melakukan ACC: ' + error.message);
+      }
     }
 
     // Edit Data Nasabah
@@ -644,34 +669,4 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       const item = dataPembiayaan.find(p => p.id === id);
       const { data: riwayat } = await db.from('angsuran').select('*').eq('pembiayaan_id', id).order('angsuran_ke', { ascending: true });
 
-      const angsuranAkhir = item.tenor > 1
-        ? Number((Number(item.total_tagihan) - (Number(item.angsuran_per_bulan) * (item.tenor - 1))).toFixed(2))
-        : Number(item.total_tagihan);
-
-      bukaTab('laporan');
-      document.getElementById('area-cetak').classList.remove('hidden');
-      document.getElementById('cetak-tanggal').textContent = 'Dicetak pada: ' + new Date().toLocaleDateString('id-ID');
-
-      document.getElementById('cetak-detail').innerHTML = `
-        <div class="grid grid-cols-2 gap-2">
-          <div><strong>Nama Nasabah:</strong> ${item.nama_pemohon}</div>
-          <div><strong>Tanggal Akad:</strong> ${item.tanggal_akad}</div>
-          <div><strong>Plafon Pokok:</strong> ${rupiah(item.plafon)}</div>
-          <div><strong>Tenor:</strong> ${item.tenor} Bulan</div>
-          <div><strong>Total Tagihan:</strong> ${rupiah(item.total_tagihan)}</div>
-          <div><strong>Angsuran Reguler:</strong> ${rupiah(item.angsuran_per_bulan)}</div>
-          <div><strong>Angsuran Terakhir:</strong> ${rupiah(angsuranAkhir)}</div>
-          <div><strong>Sisa Tagihan:</strong> ${rupiah(item.sisa_tagihan)} (${item.status})</div>
-        </div>
-      `;
-
-      const tbody = document.getElementById('cetak-riwayat');
-      tbody.innerHTML = riwayat && riwayat.length > 0
-        ? riwayat.map(r => `<tr><td class="border p-2 text-center">${r.angsuran_ke}</td><td class="border p-2 text-center">${r.tanggal_bayar}</td><td class="border p-2 text-right">${rupiah(r.jumlah_bayar)}</td></tr>`).join('')
-        : '<tr><td colspan="3" class="border p-2 text-center text-slate-400">Belum ada riwayat pembayaran</td></tr>';
-    }
-
-    muatPengaturan();
-  </script>
-</body>
-</html>
+      const ang
