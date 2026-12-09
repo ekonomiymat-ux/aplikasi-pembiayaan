@@ -210,8 +210,34 @@
 
   </main>
 
+  <!-- MODAL EDIT DATA NASABAH -->
+  <div id="modal-edit" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-lg shadow-lg max-w-md w-full p-6">
+      <h3 class="text-lg font-bold border-b pb-2 mb-4">Edit Data Pembiayaan</h3>
+      <form id="form-edit" class="space-y-4">
+        <input type="hidden" id="edit-id">
+        <div>
+          <label class="block text-sm font-medium mb-1">Nama Pemohon</label>
+          <input type="text" id="edit-nama" required class="w-full border rounded p-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">No. HP / WhatsApp</label>
+          <input type="text" id="edit-hp" class="w-full border rounded p-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Tanggal Akad</label>
+          <input type="date" id="edit-tanggal" required class="w-full border rounded p-2">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="tutupModalEdit()" class="bg-slate-200 hover:bg-slate-300 px-4 py-2 rounded text-sm font-medium">Batal</button>
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-bold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-     // ==========================================
+    // ==========================================
     // KONFIGURASI SUPABASE (GANTI DENGAN MILIK ANDA)
     // ==========================================
     const SUPABASE_URL = 'https://mxkwnmstjtmgtdmpczcu.supabase.co';
@@ -369,11 +395,11 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
         alert('Pengaturan berhasil diperbarui!');
         muatPengaturan();
       } else {
-        alert('Gagal menyimpan (pastikan SQL update kolom sudah dijalankan): ' + error.message);
+        alert('Gagal menyimpan: ' + error.message);
       }
     });
 
-    // 2. Kalkulator Simulasi Real-Time (Pembulatan ke Atas & Penyesuaian Angsuran Akhir)
+    // 2. Kalkulator Simulasi Real-Time
     function hitungSimulasi() {
       const plafon = parseFloat(document.getElementById('plafon').value) || 0;
       const tenor = parseInt(document.getElementById('tenor').value) || 1;
@@ -396,12 +422,10 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       const totalTagihan = Number((plafon + totalMargin + admin).toFixed(2));
       const angsuranMurni = totalTagihan / tenor;
 
-      // Pembulatan ke atas sesuai kelipatan (jika bukan kelipatan pas)
       let angsuranBulanan = kelipatan > 1
         ? Math.ceil((angsuranMurni - 0.0001) / kelipatan) * kelipatan
         : Number(angsuranMurni.toFixed(2));
 
-      // Jika tenor > 1 dan pembulatan membuat total bulan 1..(n-1) melebihi total tagihan, pakai murni
       if (tenor > 1 && angsuranBulanan * (tenor - 1) >= totalTagihan) {
         angsuranBulanan = Number(angsuranMurni.toFixed(2));
       }
@@ -476,6 +500,9 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       }
       if (!data || data.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data pembiayaan.</td></tr>`;
+        document.getElementById('lap-plafon').textContent = rupiah(0);
+        document.getElementById('lap-tertagih').textContent = rupiah(0);
+        document.getElementById('lap-piutang').textContent = rupiah(0);
         return;
       }
 
@@ -506,7 +533,7 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
           : '<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold">AKTIF</span>';
 
         const btnBayar = item.status === 'AKTIF'
-          ? `<button onclick="bayarAngsuran('${item.id}', ${item.angsuran_per_bulan}, ${item.sisa_tagihan})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-bold mr-1">Bayar</button>`
+          ? `<button onclick="bayarAngsuran('${item.id}', ${item.angsuran_per_bulan}, ${item.sisa_tagihan})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-bold">Bayar</button>`
           : '';
 
         tbody.innerHTML += `
@@ -526,8 +553,12 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
             <td class="p-3 font-bold text-rose-700">${rupiah(item.sisa_tagihan)}</td>
             <td class="p-3">${badge}</td>
             <td class="p-3 text-center whitespace-nowrap">
-              ${btnBayar}
-              <button onclick="cetakStruk('${item.id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded text-xs">Cetak</button>
+              <div class="flex justify-center gap-1">
+                ${btnBayar}
+                <button onclick="cetakStruk('${item.id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded text-xs">Cetak</button>
+                <button onclick="bukaModalEdit('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs">Edit</button>
+                <button onclick="hapusPembiayaan('${item.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs">Hapus</button>
+              </div>
             </td>
           </tr>
         `;
@@ -538,7 +569,55 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       document.getElementById('lap-piutang').textContent = rupiah(totPiutang);
     }
 
-    // Proses Pembayaran Angsuran (Otomatis menyarankan sisa tagihan jika sudah di angsuran terakhir)
+    // Edit Data Nasabah
+    function bukaModalEdit(id) {
+      const item = dataPembiayaan.find(p => p.id === id);
+      if (!item) return;
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('edit-nama').value = item.nama_pemohon;
+      document.getElementById('edit-hp').value = item.no_hp || '';
+      document.getElementById('edit-tanggal').value = item.tanggal_akad;
+      document.getElementById('modal-edit').classList.remove('hidden');
+    }
+
+    function tutupModalEdit() {
+      document.getElementById('modal-edit').classList.add('hidden');
+    }
+
+    document.getElementById('form-edit').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const payload = {
+        nama_pemohon: document.getElementById('edit-nama').value,
+        no_hp: document.getElementById('edit-hp').value,
+        tanggal_akad: document.getElementById('edit-tanggal').value
+      };
+      const { error } = await db.from('pembiayaan').update(payload).eq('id', id);
+      if (!error) {
+        tutupModalEdit();
+        alert('Data nasabah berhasil diperbarui!');
+        muatDataPembiayaan();
+      } else {
+        alert('Gagal memperbarui: ' + error.message);
+      }
+    });
+
+    // Hapus Data Pembiayaan
+    async function hapusPembiayaan(id) {
+      const item = dataPembiayaan.find(p => p.id === id);
+      if (!item) return;
+      if (!confirm(`Yakin ingin menghapus data pembiayaan atas nama "${item.nama_pemohon}"?\nSeluruh riwayat angsurannya juga akan terhapus.`)) return;
+
+      const { error } = await db.from('pembiayaan').delete().eq('id', id);
+      if (!error) {
+        alert('Data pembiayaan berhasil dihapus!');
+        muatDataPembiayaan();
+      } else {
+        alert('Gagal menghapus: ' + error.message);
+      }
+    }
+
+    // Proses Pembayaran Angsuran
     async function bayarAngsuran(id, nominalDefault, sisaTagihan) {
       const saranNominal = Math.min(Number(nominalDefault), Number(sisaTagihan));
       const input = prompt(`Masukkan nominal pembayaran angsuran (Sisa tagihan: ${rupiah(sisaTagihan)}):`, saranNominal);
