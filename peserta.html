@@ -200,23 +200,23 @@
       </div>
     </section>
 
-    <!-- BAGIAN 2: CEK TAGIHAN & RIWAYAT ANGSURAN (6 DIGIT TERAKHIR NO. HP, ABAIKAN TANDA -) -->
+    <!-- BAGIAN 2: CEK TAGIHAN & RIWAYAT ANGSURAN (6 DIGIT TERAKHIR NO. HP, BEBAS PASTE DARI WA) -->
     <section class="bg-white p-5 md:p-6 rounded-xl shadow-sm border border-slate-200 no-print">
       <div class="border-b pb-3 mb-4">
         <h2 class="text-lg font-bold text-slate-800">2. Cek Status & Kartu Angsuran Peserta</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Masukkan <strong>6 digit terakhir Nomor HP / WhatsApp</strong> yang terdaftar (tanda strip <code>-</code> otomatis diabaikan).</p>
+        <p class="text-xs text-slate-500 mt-0.5">Ketik atau <strong>paste langsung</strong> nomor WA / 6 digit terakhir Anda (tanda strip <code>-</code>, <code>+</code>, dan spasi otomatis dihapus).</p>
       </div>
 
       <form id="form-cek-peserta" class="flex flex-col sm:flex-row gap-2">
         <input type="text" id="input-no-hp" required
           class="flex-1 border rounded-lg p-2.5 text-lg font-bold tracking-widest text-center sm:text-left focus:border-emerald-600 focus:outline-none"
-          placeholder="Contoh: 567890 atau 56-7890">
+          placeholder="Paste No. WA atau ketik 6 digit akhir">
         <button type="submit" id="btn-cek"
           class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-lg transition">
           Lihat Tagihan Saya
         </button>
       </form>
-      <p class="text-[11px] text-slate-400 mt-1.5">Contoh: Jika nomor HP Anda 0812-34<strong>56-7890</strong>, ketik <strong>567890</strong> (atau <strong>56-7890</strong>).</p>
+      <p class="text-[11px] text-slate-400 mt-1.5">Bisa langsung paste dari WA (misal <code>+62 812-3456-7890</code> atau <code>56-7890</code>), otomatis diambil 6 angka terakhir: <strong>567890</strong>.</p>
 
       <!-- Hasil Pencarian Tagihan Peserta -->
       <div id="hasil-peserta" class="mt-6 space-y-6 hidden"></div>
@@ -241,7 +241,7 @@
     let config = { pembulatan_angsuran: 1000 };
     let hasilTerakhir = null;
 
-    // Fungsi pembersih nomor telepon: hapus tanda -, +, spasi, dan karakter non-angka
+    // Hapus semua karakter non-angka (-, +, spasi, titik, dll)
     const bersihkanNomorHp = (teks) => (teks || '').replace(/\D/g, '');
 
     const rupiah = (angka) => {
@@ -261,11 +261,20 @@
       return 10000;
     }
 
-    // Otomatis abaikan tanda - dan spasi saat mengetik 6 digit terakhir
-    document.getElementById('input-no-hp').addEventListener('input', function() {
-      const hanyaAngka = bersihkanNomorHp(this.value).slice(-6);
-      this.value = hanyaAngka;
-    });
+    // Bersihkan karakter non-angka DULU sebelum memotong 6 digit terakhir (aman untuk paste dari WA)
+    const inputCekHp = document.getElementById('input-no-hp');
+    function formatInputEnamDigit(e) {
+      // Ambil teks asli (jika event paste, baca langsung dari clipboard agar tidak terpotong)
+      let mentah = e.target.value;
+      if (e.type === 'paste' && e.clipboardData) {
+        e.preventDefault();
+        mentah = e.clipboardData.getData('text');
+      }
+      const hanyaAngka = bersihkanNomorHp(mentah);
+      e.target.value = hanyaAngka.slice(-6);
+    }
+    inputCekHp.addEventListener('paste', formatInputEnamDigit);
+    inputCekHp.addEventListener('input', formatInputEnamDigit);
 
     function toggleFormDaftar() {
       if (!hasilTerakhir || hasilTerakhir.plafon <= 0) {
@@ -491,7 +500,7 @@
 
       const payload = {
         nama_pemohon: nama,
-        no_hp: noHpBersih, // simpan bersih tanpa tanda strip (-)
+        no_hp: noHpBersih,
         plafon: hasilTerakhir.plafon,
         tenor: hasilTerakhir.tenor,
         tipe_margin: hasilTerakhir.tipe_margin,
@@ -565,7 +574,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    // Cari Data Tagihan Berdasarkan 6 Digit Terakhir No. HP (Abaikan tanda -)
+    // Cari Data Tagihan Berdasarkan 6 Digit Terakhir No. HP (Abaikan -, +, spasi, dll)
     document.getElementById('form-cek-peserta').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!db) return alert('Sistem belum terhubung ke database.');
@@ -575,7 +584,7 @@
       const btn = document.getElementById('btn-cek');
 
       if (enamDigit.length !== 6) {
-        alert('Harap masukkan tepat 6 digit terakhir nomor HP Anda.');
+        alert('Harap masukkan atau paste nomor yang memiliki minimal 6 digit angka.');
         return;
       }
 
