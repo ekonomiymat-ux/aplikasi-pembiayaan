@@ -21,83 +21,55 @@
     <div class="max-w-3xl mx-auto flex justify-between items-center">
       <div>
         <h1 class="text-lg md:text-xl font-bold tracking-wide">Layanan Pembiayaan</h1>
-        <p class="text-xs text-emerald-100">Simulasi, Pengajuan Mandiri & Pantau Tagihan Peserta</p>
+        <p class="text-xs text-emerald-100">Simulasi, Pengajuan & Pantau Tagihan Peserta</p>
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto p-4 mt-2 space-y-6">
 
-    <!-- AREA FORMULIR CETAK PDF PENGAJUAN (MUNCUL OTOMATIS SETELAH DAFTAR) -->
+    <!-- AREA CETAK PDF PENGAJUAN (MUNCUL SETELAH PESERTA DAFTAR) -->
     <section id="area-cetak-pengajuan" class="hidden print-only bg-white p-6 md:p-8 rounded-xl shadow-md border-2 border-emerald-600">
       <div class="flex justify-between items-start border-b-2 border-slate-800 pb-4 mb-5 no-print">
-        <div class="bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-lg text-xs font-bold">
-          Pengajuan Berhasil Terkirim! Silakan simpan PDF / cetak lembar di bawah ini.
+        <div>
+          <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">PENGAJUAN TERKIRIM</span>
+          <h2 class="text-lg font-bold text-slate-800 mt-1">Formulir Pengajuan Siap Cetak PDF</h2>
         </div>
         <div class="flex gap-2">
-          <button type="button" onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">
+          <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-lg text-sm">
             Cetak / Simpan PDF
           </button>
-          <button type="button" onclick="tutupCetakPengajuan()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold">
+          <button type="button" onclick="tutupCetakPengajuan()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm">
             Tutup
           </button>
         </div>
       </div>
 
-      <!-- Kop Surat Formulir Pengajuan -->
-      <div class="text-center border-b-2 border-slate-800 pb-3 mb-5">
-        <h2 class="text-xl font-extrabold uppercase tracking-wide text-slate-900">Formulir Permohonan Pembiayaan</h2>
-        <p class="text-xs text-slate-500 mt-1" id="pdf-nomor-tanggal"></p>
+      <!-- Kop Dokumen Cetak -->
+      <div class="text-center border-b pb-3 mb-5">
+        <h3 class="text-xl font-bold uppercase tracking-wide">Formulir Pengajuan Pembiayaan</h3>
+        <p class="text-xs text-slate-500 mt-0.5" id="pdf-tanggal"></p>
       </div>
 
-      <!-- Data Pemohon -->
-      <div class="mb-5">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b pb-1 mb-2">I. Data Pemohon</h3>
-        <table class="w-full text-sm">
-          <tr><td class="py-1 w-44 text-slate-600">Nama Lengkap</td><td class="py-1 font-bold" id="pdf-nama">: -</td></tr>
-          <tr><td class="py-1 text-slate-600">No. HP / WhatsApp</td><td class="py-1 font-bold" id="pdf-hp">: -</td></tr>
-          <tr><td class="py-1 text-slate-600">Tanggal Pengajuan</td><td class="py-1" id="pdf-tanggal">: -</td></tr>
-        </table>
-      </div>
+      <div id="pdf-isi-dokumen" class="space-y-4 text-sm"></div>
 
-      <!-- Rincian Pengajuan Pembiayaan -->
-      <div class="mb-6">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 border-b pb-1 mb-2">II. Rincian Kesepakatan Pembiayaan</h3>
-        <div class="border rounded-lg overflow-hidden">
-          <table class="w-full text-sm">
-            <tbody class="divide-y">
-              <tr class="bg-slate-50"><td class="p-2.5 text-slate-600">Plafon Pokok Pembiayaan</td><td class="p-2.5 text-right font-bold" id="pdf-plafon">Rp 0</td></tr>
-              <tr><td class="p-2.5 text-slate-600">Jangka Waktu (Tenor)</td><td class="p-2.5 text-right font-bold" id="pdf-tenor">0 Bulan</td></tr>
-              <tr class="bg-slate-50"><td class="p-2.5 text-slate-600">Total Kewajiban Pengembalian</td><td class="p-2.5 text-right font-bold" id="pdf-total">Rp 0</td></tr>
-              <tr><td class="p-2.5 text-slate-600">Angsuran Reguler per Bulan</td><td class="p-2.5 text-right font-extrabold text-emerald-800" id="pdf-angsuran">Rp 0</td></tr>
-              <tr class="bg-slate-50" id="pdf-baris-akhir"><td class="p-2.5 text-slate-600">Angsuran Bulan Terakhir</td><td class="p-2.5 text-right font-bold" id="pdf-angsuran-akhir">Rp 0</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <p class="text-xs text-slate-600 leading-relaxed mb-8">
-        Dengan ini saya mengajukan permohonan pembiayaan sesuai rincian di atas dan bersedia mematuhi ketentuan jadwal angsuran yang berlaku setelah permohonan ini disetujui (ACC) oleh pengelola.
-      </p>
-
-      <!-- Kolom Tanda Tangan -->
-      <div class="grid grid-cols-2 gap-8 text-center text-sm pt-4">
+      <div class="grid grid-cols-2 gap-8 mt-12 pt-4 text-center text-xs">
         <div>
-          <p class="text-slate-600 mb-16">Pemohon,</p>
-          <p class="font-bold underline" id="pdf-ttd-nama">( .............................. )</p>
+          <p class="mb-14">Pemohon,</p>
+          <p class="font-bold underline" id="pdf-ttd-pemohon">( .............................. )</p>
         </div>
         <div>
-          <p class="text-slate-600 mb-16">Menyetujui / Pengelola,</p>
-          <p class="font-bold">( .............................. )</p>
+          <p class="mb-14">Mengetahui / Admin,</p>
+          <p class="font-bold underline">( .............................. )</p>
         </div>
       </div>
     </section>
 
-    <!-- BAGIAN 1: SIMULASI 2 MODE + FORM PENGAJUAN -->
+    <!-- BAGIAN 1: SIMULASI 2 MODE & PENGAJUAN -->
     <section class="bg-white p-5 md:p-6 rounded-xl shadow-sm border border-slate-200 no-print">
       <div class="border-b pb-3 mb-4">
         <h2 class="text-lg font-bold text-slate-800">1. Simulasi & Pengajuan Pembiayaan</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Hitung perkiraan angsuran Anda, lalu ajukan langsung jika sudah sesuai.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Hitung perkiraan angsuran sesuai kesepakatan, lalu klik ajukan untuk mencetak formulir PDF.</p>
       </div>
 
       <!-- Input Utama (Nominal & Persentase) -->
@@ -129,11 +101,11 @@
       <div class="bg-slate-100 p-1 rounded-lg grid grid-cols-2 gap-1 mb-4">
         <button type="button" id="btn-mode-bulan" onclick="gantiMode('BULAN')"
           class="py-2 px-3 rounded-md text-xs sm:text-sm font-bold bg-emerald-700 text-white shadow-sm transition">
-          Mode 1: Per Jumlah Bulan
+          1. Hitung per Jumlah Bulan
         </button>
         <button type="button" id="btn-mode-kemampuan" onclick="gantiMode('KEMAMPUAN')"
           class="py-2 px-3 rounded-md text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
-          Mode 2: Per Kemampuan Bayar
+          2. Hitung per Kemampuan Bayar
         </button>
       </div>
 
@@ -176,40 +148,46 @@
             <div class="text-2xl sm:text-3xl font-extrabold text-emerald-900 mt-0.5" id="hasil-nilai-utama">Rp 0</div>
             <div class="text-xs text-emerald-800 mt-1 font-medium" id="hasil-keterangan-bawah"></div>
           </div>
-          <div class="text-xs text-slate-600 bg-white/80 p-3 rounded-lg border border-emerald-100 space-y-1 min-w-[205px]">
+          <div class="text-xs text-slate-600 bg-white/80 p-3 rounded-lg border border-emerald-100 space-y-1 min-w-[215px]">
             <div class="flex justify-between gap-4"><span>Pokok:</span> <strong id="rincian-pokok">Rp 0</strong></div>
             <div class="flex justify-between gap-4"><span>Margin:</span> <strong id="rincian-margin">Rp 0</strong></div>
             <div class="flex justify-between gap-4"><span>Biaya Admin:</span> <strong id="rincian-admin">Rp 0</strong></div>
             <hr>
-            <div class="flex justify-between gap-4 text-slate-900"><span>Total:</span> <strong id="rincian-total">Rp 0</strong></div>
+            <div class="flex justify-between gap-4 text-slate-900"><span>Total Tagihan:</span> <strong id="rincian-total">Rp 0</strong></div>
           </div>
         </div>
       </div>
 
-      <!-- Tombol Buka Form Pendaftaran dari Hasil Simulasi -->
+      <!-- Tombol Buka Form Pendaftaran -->
       <div class="mb-5">
         <button type="button" id="btn-buka-daftar" onclick="toggleFormDaftar()"
-          class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-          <span>Daftar & Ajukan Hasil Hitungan Ini (Cetak PDF)</span>
+          class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-lg shadow-sm transition">
+          Ajukan Pembiayaan Ini & Cetak Formulir PDF
         </button>
 
-        <!-- Form Pendaftaran Pemohon (Tersembunyi sampai tombol diklik) -->
-        <form id="form-daftar-peserta" class="hidden mt-4 p-4 bg-slate-50 border-2 border-slate-300 rounded-xl space-y-3">
-          <h3 class="font-bold text-sm text-slate-800 border-b pb-2">Lengkapi Data Diri untuk Pengajuan</h3>
+        <!-- Form Pendaftaran (Muncul saat tombol diklik) -->
+        <form id="form-daftar-peserta" class="hidden mt-4 p-4 bg-slate-50 border-2 border-emerald-500 rounded-xl space-y-3">
+          <h3 class="font-bold text-sm text-emerald-900 border-b pb-2">Lengkapi Data Pemohon</h3>
           <div class="grid sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Pemohon *</label>
-              <input type="text" id="daftar-nama" required class="w-full border rounded-lg p-2 text-sm bg-white" placeholder="Nama sesuai identitas">
+              <label class="block text-xs font-semibold mb-1">Nama Lengkap Pemohon *</label>
+              <input type="text" id="daftar-nama" required class="w-full border rounded-lg p-2 text-sm bg-white" placeholder="Sesuai KTP">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp Aktif *</label>
+              <label class="block text-xs font-semibold mb-1">No. HP / WhatsApp Aktif *</label>
               <input type="text" id="daftar-hp" required class="w-full border rounded-lg p-2 text-sm bg-white" placeholder="Contoh: 081234567890">
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-1">
-            <button type="button" onclick="toggleFormDaftar()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-xs font-semibold">Batal</button>
-            <button type="submit" id="btn-kirim-pengajuan" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-lg text-xs font-bold">
-              Kirim Pengajuan & Siapkan PDF
+          <div>
+            <label class="block text-xs font-semibold mb-1">Alamat / Keperluan Pembiayaan (Opsional)</label>
+            <input type="text" id="daftar-ket" class="w-full border rounded-lg p-2 text-sm bg-white" placeholder="Contoh: Tambahan modal usaha">
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="submit" id="btn-kirim-daftar" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-lg text-sm">
+              Kirim Pengajuan & Buat PDF
+            </button>
+            <button type="button" onclick="toggleFormDaftar()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-medium">
+              Batal
             </button>
           </div>
         </form>
@@ -226,7 +204,7 @@
     <section class="bg-white p-5 md:p-6 rounded-xl shadow-sm border border-slate-200 no-print">
       <div class="border-b pb-3 mb-4">
         <h2 class="text-lg font-bold text-slate-800">2. Cek Status & Kartu Angsuran Peserta</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Masukkan <strong>6 digit terakhir Nomor HP / WhatsApp</strong> yang terdaftar untuk memantau pengajuan atau tagihan Anda.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Masukkan <strong>6 digit terakhir Nomor HP / WhatsApp</strong> yang terdaftar untuk memantau tagihan Anda.</p>
       </div>
 
       <form id="form-cek-peserta" class="flex flex-col sm:flex-row gap-2">
@@ -247,7 +225,7 @@
   </main>
 
   <footer class="text-center text-xs text-slate-400 py-6 no-print">
-    Portal Informasi Peserta — Layanan Pembiayaan Mandiri
+    Portal Informasi Peserta — Layanan Pembiayaan
   </footer>
 
   <script>
@@ -260,11 +238,8 @@
     const db = SUPABASE_URL.startsWith('http') ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     let modeAktif = 'BULAN';
-    let simulasiTerkini = null;
-    let config = {
-      biaya_admin: 50000,
-      pembulatan_angsuran: 1000
-    };
+    let config = { pembulatan_angsuran: 1000 };
+    let hasilTerakhir = null; // menyimpan rincian simulasi aktif untuk didaftarkan
 
     const rupiah = (angka) => {
       const num = Number(angka) || 0;
@@ -277,14 +252,23 @@
       }).format(num);
     };
 
+    // Aturan Biaya Admin Bertingkat:
+    // >= 5.000.000 -> 50.000
+    // > 1.000.000 dan < 5.000.000 -> 25.000
+    // <= 1.000.000 -> 10.000
+    function hitungBiayaAdmin(plafon) {
+      if (plafon >= 5000000) return 50000;
+      if (plafon > 1000000) return 25000;
+      return 10000;
+    }
+
     document.getElementById('input-no-hp').addEventListener('input', function() {
       this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
     });
 
     function toggleFormDaftar() {
-      if (!simulasiTerkini || !simulasiTerkini.valid) {
-        alert('Pastikan nominal pembiayaan dan hitungan simulasi sudah valid terlebih dahulu.');
-        return;
+      if (!hasilTerakhir || hasilTerakhir.plafon <= 0) {
+        return alert('Pastikan nominal pembiayaan dan hitungan simulasi sudah valid.');
       }
       document.getElementById('form-daftar-peserta').classList.toggle('hidden');
     }
@@ -327,21 +311,21 @@
 
     async function initSimulasi() {
       if (db) {
-        const { data } = await db.from('pengaturan').select('biaya_admin, pembulatan_angsuran').eq('id', 1).maybeSingle();
-        if (data) {
-          config.biaya_admin = Number(data.biaya_admin) || 0;
-          config.pembulatan_angsuran = Number(data.pembulatan_angsuran) || 1000;
+        const { data } = await db.from('pengaturan').select('pembulatan_angsuran').eq('id', 1).maybeSingle();
+        if (data && data.pembulatan_angsuran) {
+          config.pembulatan_angsuran = Number(data.pembulatan_angsuran);
         }
       }
       hitungSimulasiPeserta();
     }
 
     function hitungRumusTenor(plafon, persen, tipe, tenor) {
+      const admin = hitungBiayaAdmin(plafon);
       const totalMargin = tipe === 'KESELURUHAN'
         ? plafon * (persen / 100)
         : plafon * (persen / 100) * tenor;
 
-      const totalTagihan = Number((plafon + totalMargin + config.biaya_admin).toFixed(2));
+      const totalTagihan = Number((plafon + totalMargin + admin).toFixed(2));
       const angsuranMurni = totalTagihan / tenor;
       const kelipatan = config.pembulatan_angsuran;
 
@@ -357,16 +341,18 @@
         ? Number((totalTagihan - (angsuranBulanan * (tenor - 1))).toFixed(2))
         : totalTagihan;
 
-      return { totalMargin, totalTagihan, angsuranBulanan, angsuranTerakhir };
+      return { admin, totalMargin, totalTagihan, angsuranBulanan, angsuranTerakhir };
     }
 
     function hitungSimulasiPeserta() {
       const plafon = parseFloat(document.getElementById('sim-plafon').value) || 0;
       const persen = parseFloat(document.getElementById('sim-persen').value) || 0;
       const tipe = document.getElementById('sim-tipe-margin').value;
+      const admin = hitungBiayaAdmin(plafon);
 
       const kotakHasil = document.getElementById('kotak-hasil-simulasi');
       kotakHasil.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-4';
+      document.getElementById('btn-buka-daftar').disabled = false;
 
       let tenorTerpilih = 12;
 
@@ -385,26 +371,26 @@
 
         document.getElementById('rincian-pokok').textContent = rupiah(plafon);
         document.getElementById('rincian-margin').textContent = rupiah(h.totalMargin);
-        document.getElementById('rincian-admin').textContent = rupiah(config.biaya_admin);
+        document.getElementById('rincian-admin').textContent = rupiah(h.admin);
         document.getElementById('rincian-total').textContent = rupiah(h.totalTagihan);
 
-        simulasiTerkini = {
-          valid: plafon > 0,
+        hasilTerakhir = {
           plafon,
           tenor: tenorTerpilih,
           tipe_margin: tipe,
           persen_margin: persen,
-          biaya_admin: config.biaya_admin,
+          biaya_admin: h.admin,
           total_tagihan: h.totalTagihan,
           angsuran_per_bulan: h.angsuranBulanan,
           angsuran_akhir: h.angsuranTerakhir
         };
 
       } else {
+        // MODE 2: BERDASARKAN KEMAMPUAN BAYAR PER BULAN
         const kemampuan = parseFloat(document.getElementById('sim-kemampuan').value) || 0;
 
         if (plafon <= 0 || kemampuan <= 0) {
-          simulasiTerkini = { valid: false };
+          hasilTerakhir = null;
           document.getElementById('hasil-label-utama').textContent = `Estimasi Lama Angsuran`;
           document.getElementById('hasil-nilai-utama').textContent = `0 Bulan`;
           document.getElementById('hasil-keterangan-bawah').textContent = `Masukkan nominal pembiayaan dan kemampuan cicilan.`;
@@ -413,32 +399,33 @@
 
         let hitungTenor = 0;
         if (tipe === 'KESELURUHAN') {
-          const totalTagihanTetap = plafon + (plafon * (persen / 100)) + config.biaya_admin;
+          const totalTagihanTetap = plafon + (plafon * (persen / 100)) + admin;
           hitungTenor = Math.ceil(totalTagihanTetap / kemampuan);
         } else {
           const marginPerBulan = plafon * (persen / 100);
           const selisihBersih = kemampuan - marginPerBulan;
           if (selisihBersih <= 0) {
-            simulasiTerkini = { valid: false };
+            hasilTerakhir = null;
+            document.getElementById('btn-buka-daftar').disabled = true;
             kotakHasil.className = 'bg-rose-50 border border-rose-200 rounded-xl p-4 mb-4';
             document.getElementById('hasil-label-utama').textContent = `Kemampuan Bayar Belum Mencukupi`;
             document.getElementById('hasil-nilai-utama').textContent = `Cicilan Terlalu Kecil`;
             document.getElementById('hasil-keterangan-bawah').textContent = `Minimal kemampuan cicilan harus di atas ${rupiah(marginPerBulan)}/bulan.`;
             document.getElementById('rincian-pokok').textContent = rupiah(plafon);
             document.getElementById('rincian-margin').textContent = `-`;
-            document.getElementById('rincian-admin').textContent = rupiah(config.biaya_admin);
+            document.getElementById('rincian-admin').textContent = rupiah(admin);
             document.getElementById('rincian-total').textContent = `-`;
             return;
           }
-          hitungTenor = Math.max(1, Math.ceil((plafon + config.biaya_admin) / selisihBersih));
+          hitungTenor = Math.max(1, Math.ceil((plafon + admin) / selisihBersih));
         }
 
         tenorTerpilih = hitungTenor;
         const totalMargin = tipe === 'KESELURUHAN'
           ? plafon * (persen / 100)
           : plafon * (persen / 100) * hitungTenor;
-        const totalTagihan = Number((plafon + totalMargin + config.biaya_admin).toFixed(2));
-        const angsuranReguler = hitungTenor === 1 ? totalTagihan : kemampuan;
+        const totalTagihan = Number((plafon + totalMargin + admin).toFixed(2));
+        const cicilanReguler = hitungTenor > 1 ? kemampuan : totalTagihan;
         const sisaBulanTerakhir = hitungTenor > 1
           ? Number((totalTagihan - (kemampuan * (hitungTenor - 1))).toFixed(2))
           : totalTagihan;
@@ -454,22 +441,22 @@
 
         document.getElementById('rincian-pokok').textContent = rupiah(plafon);
         document.getElementById('rincian-margin').textContent = rupiah(totalMargin);
-        document.getElementById('rincian-admin').textContent = rupiah(config.biaya_admin);
+        document.getElementById('rincian-admin').textContent = rupiah(admin);
         document.getElementById('rincian-total').textContent = rupiah(totalTagihan);
 
-        simulasiTerkini = {
-          valid: true,
+        hasilTerakhir = {
           plafon,
           tenor: hitungTenor,
           tipe_margin: tipe,
           persen_margin: persen,
-          biaya_admin: config.biaya_admin,
+          biaya_admin: admin,
           total_tagihan: totalTagihan,
-          angsuran_per_bulan: angsuranReguler,
+          angsuran_per_bulan: cicilanReguler,
           angsuran_akhir: sisaBulanTerakhir
         };
       }
 
+      // Kartu perbandingan cepat
       const opsiTenor = [6, 12, 18, 24];
       const grid = document.getElementById('grid-perbandingan-tenor');
       grid.innerHTML = opsiTenor.map(t => {
@@ -484,73 +471,98 @@
       }).join('');
     }
 
-    // Kirim Pengajuan Peserta & Munculkan Lembar Cetak PDF
+    // Kirim Pengajuan Peserta & Tampilkan Lembar Cetak PDF
     document.getElementById('form-daftar-peserta').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!db) return alert('Sistem belum terhubung ke database.');
-      if (!simulasiTerkini || !simulasiTerkini.valid) return alert('Hitungan simulasi belum valid.');
+      if (!hasilTerakhir) return alert('Hasil simulasi tidak valid.');
 
       const nama = document.getElementById('daftar-nama').value.trim();
-      const hp = document.getElementById('daftar-hp').value.trim();
-      if (hp.replace(/[^0-9]/g, '').length < 6) {
-        return alert('Masukkan nomor HP minimal 6 digit agar bisa digunakan untuk mengecek status pengajuan.');
-      }
+      const noHp = document.getElementById('daftar-hp').value.trim();
+      const ket = document.getElementById('daftar-ket').value.trim();
 
-      const btn = document.getElementById('btn-kirim-pengajuan');
+      const btn = document.getElementById('btn-kirim-daftar');
       btn.disabled = true;
-      btn.textContent = 'Mengirim...';
+      btn.textContent = 'Mengirim Pengajuan...';
 
       const payload = {
         nama_pemohon: nama,
-        no_hp: hp,
-        plafon: simulasiTerkini.plafon,
-        tenor: simulasiTerkini.tenor,
-        tipe_margin: simulasiTerkini.tipe_margin,
-        persen_margin: simulasiTerkini.persen_margin,
-        biaya_admin: simulasiTerkini.biaya_admin,
-        total_tagihan: simulasiTerkini.total_tagihan,
-        angsuran_per_bulan: simulasiTerkini.angsuran_per_bulan,
-        sisa_tagihan: simulasiTerkini.total_tagihan,
-        status: 'MENUNGGU ACC'
+        no_hp: noHp,
+        plafon: hasilTerakhir.plafon,
+        tenor: hasilTerakhir.tenor,
+        tipe_margin: hasilTerakhir.tipe_margin,
+        persen_margin: hasilTerakhir.persen_margin,
+        biaya_admin: hasilTerakhir.biaya_admin,
+        total_tagihan: hasilTerakhir.total_tagihan,
+        angsuran_per_bulan: hasilTerakhir.angsuran_per_bulan,
+        sisa_tagihan: hasilTerakhir.total_tagihan,
+        status: 'MENUNGGU_ACC'
       };
 
       const { data, error } = await db.from('pembiayaan').insert([payload]).select().single();
       btn.disabled = false;
-      btn.textContent = 'Kirim Pengajuan & Siapkan PDF';
+      btn.textContent = 'Kirim Pengajuan & Buat PDF';
 
       if (error) {
-        alert('Gagal mengirim pengajuan: ' + error.message);
-        return;
+        return alert('Gagal mengirim pengajuan: ' + error.message);
       }
 
-      // Isi Lembar Cetak PDF Pengajuan
-      const tglHariIni = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-      const kodeRef = data && data.id ? data.id.slice(0, 8).toUpperCase() : '-';
-
-      document.getElementById('pdf-nomor-tanggal').textContent = `No. Reg: REG-${kodeRef} | Tanggal: ${tglHariIni}`;
-      document.getElementById('pdf-nama').textContent = `: ${nama}`;
-      document.getElementById('pdf-hp').textContent = `: ${hp}`;
-      document.getElementById('pdf-tanggal').textContent = `: ${tglHariIni}`;
-      document.getElementById('pdf-plafon').textContent = rupiah(simulasiTerkini.plafon);
-      document.getElementById('pdf-tenor').textContent = `${simulasiTerkini.tenor} Bulan`;
-      document.getElementById('pdf-total').textContent = rupiah(simulasiTerkini.total_tagihan);
-      document.getElementById('pdf-angsuran').textContent = rupiah(simulasiTerkini.angsuran_per_bulan);
-      document.getElementById('pdf-ttd-nama').textContent = `( ${nama} )`;
-
-      if (simulasiTerkini.tenor > 1 && Math.abs(simulasiTerkini.angsuran_akhir - simulasiTerkini.angsuran_per_bulan) > 0.01) {
-        document.getElementById('pdf-baris-akhir').classList.remove('hidden');
-        document.getElementById('pdf-angsuran-akhir').textContent = rupiah(simulasiTerkini.angsuran_akhir);
-      } else {
-        document.getElementById('pdf-baris-akhir').classList.add('hidden');
-      }
-
-      document.getElementById('form-daftar-peserta').reset();
+      // Sembunyikan form dan tampilkan area cetak PDF
       document.getElementById('form-daftar-peserta').classList.add('hidden');
-      document.getElementById('area-cetak-pengajuan').classList.remove('hidden');
+      document.getElementById('form-daftar-peserta').reset();
+
+      const areaPdf = document.getElementById('area-cetak-pengajuan');
+      areaPdf.classList.remove('hidden');
+      document.getElementById('pdf-tanggal').textContent = 'Tanggal Pengajuan: ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('pdf-ttd-pemohon').textContent = `( ${nama} )`;
+
+      const infoAkhir = (hasilTerakhir.tenor > 1 && Math.abs(hasilTerakhir.angsuran_akhir - hasilTerakhir.angsuran_per_bulan) > 0.01)
+        ? `<tr><td class="border p-2.5 bg-slate-50 font-semibold">Angsuran Bulan Terakhir (Ke-${hasilTerakhir.tenor})</td><td class="border p-2.5 font-bold">${rupiah(hasilTerakhir.angsuran_akhir)}</td></tr>`
+        : '';
+
+      document.getElementById('pdf-isi-dokumen').innerHTML = `
+        <table class="w-full border-collapse border text-sm">
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold w-2/5">Nama Lengkap Pemohon</td>
+            <td class="border p-2.5 font-bold">${nama}</td>
+          </tr>
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold">Nomor HP / WhatsApp</td>
+            <td class="border p-2.5">${noHp}</td>
+          </tr>
+          ${ket ? `<tr><td class="border p-2.5 bg-slate-50 font-semibold">Keperluan / Keterangan</td><td class="border p-2.5">${ket}</td></tr>` : ''}
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold">Nominal Pembiayaan (Pokok)</td>
+            <td class="border p-2.5 font-bold">${rupiah(hasilTerakhir.plafon)}</td>
+          </tr>
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold">Biaya Administrasi</td>
+            <td class="border p-2.5">${rupiah(hasilTerakhir.biaya_admin)}</td>
+          </tr>
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold">Jangka Waktu (Tenor)</td>
+            <td class="border p-2.5 font-bold">${hasilTerakhir.tenor} Bulan</td>
+          </tr>
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold">Total Kewajiban Tagihan</td>
+            <td class="border p-2.5 font-bold">${rupiah(hasilTerakhir.total_tagihan)}</td>
+          </tr>
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold">Estimasi Angsuran per Bulan</td>
+            <td class="border p-2.5 font-extrabold text-base">${rupiah(hasilTerakhir.angsuran_per_bulan)}</td>
+          </tr>
+          ${infoAkhir}
+          <tr>
+            <td class="border p-2.5 bg-slate-50 font-semibold">Status Pengajuan</td>
+            <td class="border p-2.5 font-bold uppercase">Menunggu Persetujuan (ACC) Admin</td>
+          </tr>
+        </table>
+      `;
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    // Cari Data Tagihan / Status Pengajuan Berdasarkan 6 Digit Terakhir No. HP
+    // Cari Data Tagihan Berdasarkan 6 Digit Terakhir No. HP
     document.getElementById('form-cek-peserta').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!db) return alert('Sistem belum terhubung ke database.');
@@ -612,7 +624,7 @@
         let badgeStatus = '<span class="bg-amber-500 text-white px-2.5 py-0.5 rounded-full text-xs font-bold">AKTIF BERJALAN</span>';
         if (item.status === 'LUNAS') {
           badgeStatus = '<span class="bg-emerald-600 text-white px-2.5 py-0.5 rounded-full text-xs font-bold">LUNAS</span>';
-        } else if (item.status === 'MENUNGGU ACC') {
+        } else if (item.status === 'MENUNGGU_ACC') {
           badgeStatus = '<span class="bg-blue-600 text-white px-2.5 py-0.5 rounded-full text-xs font-bold">MENUNGGU ACC ADMIN</span>';
         }
 
@@ -638,7 +650,7 @@
 
             <div class="p-4 bg-slate-50 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm border-b">
               <div>
-                <div class="text-xs text-slate-500">Tanggal Pengajuan/Akad</div>
+                <div class="text-xs text-slate-500">Tanggal</div>
                 <div class="font-semibold">${item.tanggal_akad}</div>
               </div>
               <div>
