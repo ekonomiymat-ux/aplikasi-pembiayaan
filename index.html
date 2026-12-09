@@ -62,8 +62,8 @@
             <input type="text" id="nama_pemohon" required class="w-full border rounded p-2" placeholder="Contoh: Budi Santoso">
           </div>
           <div>
-            <label class="block text-sm font-medium mb-1">No. HP / WhatsApp (Untuk Cek Tagihan Peserta)</label>
-            <input type="text" id="no_hp" required class="w-full border rounded p-2" placeholder="081234567890">
+            <label class="block text-sm font-medium mb-1">No. HP / WhatsApp (Tanda - otomatis diabaikan)</label>
+            <input type="text" id="no_hp" required class="w-full border rounded p-2" placeholder="0812-3456-7890">
           </div>
           <div>
             <label class="block text-sm font-medium mb-1">Plafon Pembiayaan (Rp)</label>
@@ -231,7 +231,7 @@
           <input type="text" id="edit-nama" required class="w-full border rounded p-2">
         </div>
         <div>
-          <label class="block text-sm font-medium mb-1">No. HP / WhatsApp</label>
+          <label class="block text-sm font-medium mb-1">No. HP / WhatsApp (Tanda - otomatis diabaikan)</label>
           <input type="text" id="edit-hp" class="w-full border rounded p-2">
         </div>
         <div>
@@ -290,12 +290,13 @@ CREATE TABLE IF NOT EXISTS pembiayaan (
   total_tagihan NUMERIC(15,2) NOT NULL,
   angsuran_per_bulan NUMERIC(15,2) NOT NULL,
   sisa_tagihan NUMERIC(15,2) NOT NULL,
-  status TEXT DEFAULT 'AKTIF',
+  status TEXT DEFAULT 'MENUNGGU_ACC',
   tanggal_akad DATE DEFAULT CURRENT_DATE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 ALTER TABLE pembiayaan ADD COLUMN IF NOT EXISTS tipe_margin TEXT NOT NULL DEFAULT 'BULANAN';
+ALTER TABLE pembiayaan ALTER COLUMN status SET DEFAULT 'MENUNGGU_ACC';
 
 CREATE TABLE IF NOT EXISTS angsuran (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -316,6 +317,9 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
     let db = null;
     let config = { tipe_margin: 'BULANAN', persen_margin: 1.5, pembulatan_angsuran: 1000, tenor_tersedia: '3,6,12,24' };
     let dataPembiayaan = [];
+
+    // Fungsi pembersih nomor HP: hapus tanda -, +, spasi, dan karakter selain angka
+    const bersihkanNomorHp = (teks) => (teks || '').replace(/\D/g, '');
 
     const rupiah = (angka) => {
       const num = Number(angka) || 0;
@@ -500,9 +504,11 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       btn.textContent = 'Menyimpan...';
 
       const sim = hitungSimulasi();
+      const noHpBersih = bersihkanNomorHp(document.getElementById('no_hp').value);
+
       const payload = {
         nama_pemohon: document.getElementById('nama_pemohon').value,
-        no_hp: document.getElementById('no_hp').value,
+        no_hp: noHpBersih, // simpan bersih tanpa tanda strip (-)
         plafon: sim.plafon,
         tenor: sim.tenor,
         tipe_margin: sim.tipe,
@@ -663,9 +669,11 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
     document.getElementById('form-edit').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('edit-id').value;
+      const noHpBersih = bersihkanNomorHp(document.getElementById('edit-hp').value);
+
       const payload = {
         nama_pemohon: document.getElementById('edit-nama').value,
-        no_hp: document.getElementById('edit-hp').value,
+        no_hp: noHpBersih, // simpan bersih tanpa tanda strip (-)
         tanggal_akad: document.getElementById('edit-tanggal').value,
         status: document.getElementById('edit-status').value
       };
