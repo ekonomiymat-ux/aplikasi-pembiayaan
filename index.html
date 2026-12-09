@@ -31,15 +31,15 @@
 
   <main class="max-w-5xl mx-auto p-4 mt-4">
 
-    <!-- PERINGATAN OTOMATIS JIKA TABEL SQL BELUM DIBUAT -->
+    <!-- PERINGATAN OTOMATIS JIKA TABEL SQL BELUM DIBUAT / DIUPDATE -->
     <div id="alert-setup" class="hidden bg-amber-50 border-l-4 border-amber-500 p-4 mb-6 rounded shadow no-print">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h3 class="font-bold text-amber-800">Database Belum Siap / Tabel Belum Dibuat</h3>
-          <p class="text-sm text-amber-700 mt-1" id="alert-pesan">Silakan jalankan kode SQL pembuatan tabel satu kali di menu <strong>SQL Editor</strong> Supabase Anda.</p>
+          <h3 class="font-bold text-amber-800">Database Perlu Disesuaikan / Belum Terhubung</h3>
+          <p class="text-sm text-amber-700 mt-1" id="alert-pesan">Silakan jalankan kode SQL di menu <strong>SQL Editor</strong> Supabase Anda.</p>
         </div>
         <button onclick="salinSQL()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded text-sm whitespace-nowrap">
-          Salin Kode SQL Setup
+          Salin Kode SQL
         </button>
       </div>
     </div>
@@ -59,7 +59,7 @@
           </div>
           <div>
             <label class="block text-sm font-medium mb-1">Plafon Pembiayaan (Rp)</label>
-            <input type="number" id="plafon" required min="100000" step="50000" value="5000000" oninput="hitungSimulasi()" class="w-full border rounded p-2 font-bold text-lg">
+            <input type="number" id="plafon" required min="1" step="any" value="5000000" oninput="hitungSimulasi()" class="w-full border rounded p-2 font-bold text-lg" placeholder="Masukkan nominal detail">
           </div>
           <div>
             <label class="block text-sm font-medium mb-1">Tenor (Bulan)</label>
@@ -80,9 +80,9 @@
           <div>
             <h3 class="font-bold text-slate-700 mb-3">Rincian Simulasi (Otomatis)</h3>
             <div class="space-y-2 text-sm">
-              <div class="flex justify-between"><span>Persentase Margin Aktif:</span> <strong id="sim-persen">1.5% / bulan</strong></div>
+              <div class="flex justify-between"><span>Skema Margin Aktif:</span> <strong id="sim-persen">1.5% / bulan</strong></div>
               <div class="flex justify-between"><span>Pokok Pembiayaan:</span> <span id="sim-pokok">Rp 0</span></div>
-              <div class="flex justify-between"><span>Total Margin (<span id="sim-tenor-text">0</span> bln):</span> <span id="sim-margin">Rp 0</span></div>
+              <div class="flex justify-between"><span>Total Margin (<span id="sim-keterangan-margin">12 bln</span>):</span> <span id="sim-margin">Rp 0</span></div>
               <div class="flex justify-between"><span>Biaya Admin:</span> <span id="sim-admin">Rp 0</span></div>
               <hr class="my-2">
               <div class="flex justify-between text-base font-bold text-slate-800"><span>Total Tagihan:</span> <span id="sim-total">Rp 0</span></div>
@@ -107,7 +107,7 @@
           <thead class="bg-slate-100 border-b">
             <tr>
               <th class="p-3">Nasabah</th>
-              <th class="p-3">Plafon & Tenor</th>
+              <th class="p-3">Plafon & Skema</th>
               <th class="p-3">Angsuran/Bln</th>
               <th class="p-3">Sisa Tagihan</th>
               <th class="p-3">Status</th>
@@ -169,13 +169,22 @@
       <h2 class="text-lg font-bold mb-4 border-b pb-2">Pengaturan Persentase & Biaya</h2>
       <form id="form-pengaturan" class="space-y-4">
         <div>
-          <label class="block text-sm font-medium mb-1">Persentase Margin per Bulan (%)</label>
-          <input type="number" step="0.01" id="set-persen" required class="w-full border rounded p-2 font-bold">
-          <p class="text-xs text-slate-500 mt-1">Contoh: isi <strong>1.5</strong> untuk margin 1,5% per bulan.</p>
+          <label class="block text-sm font-medium mb-1">Metode Perhitungan Persentase</label>
+          <select id="set-tipe-margin" onchange="ubahLabelPengaturan()" class="w-full border rounded p-2 bg-white font-semibold">
+            <option value="BULANAN">Persentase per Bulan (Dikalikan Tenor)</option>
+            <option value="KESELURUHAN">Persentase Keseluruhan (Total Tenor)</option>
+          </select>
+          <p class="text-xs text-slate-500 mt-1" id="ket-tipe-margin">
+            Contoh Bulanan: 1,5% × 12 bulan = total margin 18%.
+          </p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" id="label-set-persen">Nilai Persentase Margin (%)</label>
+          <input type="number" step="any" min="0" id="set-persen" required class="w-full border rounded p-2 font-bold">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Biaya Admin Default (Rp)</label>
-          <input type="number" id="set-admin" required class="w-full border rounded p-2">
+          <input type="number" step="any" min="0" id="set-admin" required class="w-full border rounded p-2">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Pilihan Tenor (pisahkan dengan koma)</label>
@@ -190,30 +199,34 @@
   </main>
 
   <script>
-    // ==========================================
+   // ==========================================
     // KONFIGURASI SUPABASE (GANTI DENGAN MILIK ANDA)
     // ==========================================
     const SUPABASE_URL = 'https://mxkwnmstjtmgtdmpczcu.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_0X2O2DuMHQJP2WV3OZVBWw_c0dfxw3P';
 
-    const SQL_SETUP = `-- 1. Tabel Pengaturan Persentase & Biaya
-CREATE TABLE pengaturan (
+    const SQL_SETUP = `-- Jalankan SQL ini di Supabase SQL Editor
+CREATE TABLE IF NOT EXISTS pengaturan (
   id INT PRIMARY KEY DEFAULT 1,
+  tipe_margin TEXT NOT NULL DEFAULT 'BULANAN',
   persen_margin NUMERIC(5,2) NOT NULL DEFAULT 1.50,
   biaya_admin NUMERIC(15,2) NOT NULL DEFAULT 50000,
   tenor_tersedia TEXT NOT NULL DEFAULT '3,6,12,24'
 );
 
-INSERT INTO pengaturan (id, persen_margin, biaya_admin, tenor_tersedia)
-VALUES (1, 1.50, 50000, '3,6,12,24');
+ALTER TABLE pengaturan ADD COLUMN IF NOT EXISTS tipe_margin TEXT NOT NULL DEFAULT 'BULANAN';
 
--- 2. Tabel Data Pembiayaan
-CREATE TABLE pembiayaan (
+INSERT INTO pengaturan (id, tipe_margin, persen_margin, biaya_admin, tenor_tersedia)
+VALUES (1, 'BULANAN', 1.50, 50000, '3,6,12,24')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS pembiayaan (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   nama_pemohon TEXT NOT NULL,
   no_hp TEXT,
   plafon NUMERIC(15,2) NOT NULL,
   tenor INT NOT NULL,
+  tipe_margin TEXT NOT NULL DEFAULT 'BULANAN',
   persen_margin NUMERIC(5,2) NOT NULL,
   biaya_admin NUMERIC(15,2) NOT NULL,
   total_tagihan NUMERIC(15,2) NOT NULL,
@@ -224,8 +237,9 @@ CREATE TABLE pembiayaan (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 3. Tabel Riwayat Angsuran
-CREATE TABLE angsuran (
+ALTER TABLE pembiayaan ADD COLUMN IF NOT EXISTS tipe_margin TEXT NOT NULL DEFAULT 'BULANAN';
+
+CREATE TABLE IF NOT EXISTS angsuran (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   pembiayaan_id UUID REFERENCES pembiayaan(id) ON DELETE CASCADE,
   angsuran_ke INT NOT NULL,
@@ -233,31 +247,52 @@ CREATE TABLE angsuran (
   tanggal_bayar DATE DEFAULT CURRENT_DATE
 );
 
--- Matikan RLS sementara agar aplikasi langsung bisa baca/tulis tanpa ribet
 ALTER TABLE pengaturan DISABLE ROW LEVEL SECURITY;
 ALTER TABLE pembiayaan DISABLE ROW LEVEL SECURITY;
-ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
+ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;
+
+GRANT ALL ON TABLE pengaturan TO anon, authenticated;
+GRANT ALL ON TABLE pembiayaan TO anon, authenticated;
+GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
 
     let db = null;
-    let config = { persen_margin: 1.5, biaya_admin: 50000, tenor_tersedia: '3,6,12,24' };
+    let config = { tipe_margin: 'BULANAN', persen_margin: 1.5, biaya_admin: 50000, tenor_tersedia: '3,6,12,24' };
     let dataPembiayaan = [];
 
-    const rupiah = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+    // Format Rupiah detail (menampilkan desimal jika ada, tidak membulatkan paksa)
+    const rupiah = (angka) => {
+      const num = Number(angka) || 0;
+      const adaDesimal = num % 1 !== 0;
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: adaDesimal ? 2 : 0,
+        maximumFractionDigits: 2
+      }).format(num);
+    };
 
     function salinSQL() {
       navigator.clipboard.writeText(SQL_SETUP);
-      alert('Kode SQL berhasil disalin! Silakan buka Supabase -> SQL Editor -> New Query -> Paste -> klik Run.');
+      alert('Kode SQL berhasil disalin! Tempel dan klik Run di SQL Editor Supabase Anda.');
     }
 
-    // Inisialisasi Koneksi Aman
+    function ubahLabelPengaturan() {
+      const tipe = document.getElementById('set-tipe-margin').value;
+      const ket = document.getElementById('ket-tipe-margin');
+      if (tipe === 'KESELURUHAN') {
+        ket.innerHTML = 'Contoh Keseluruhan: Isi <strong>30</strong> untuk tenor 12 bulan = total margin langsung <strong>30%</strong> dari plafon (tidak dikali 12).';
+      } else {
+        ket.innerHTML = 'Contoh Bulanan: Isi <strong>1.5</strong> untuk tenor 12 bulan = 1,5% × 12 bulan = total margin <strong>18%</strong>.';
+      }
+    }
+
     if (SUPABASE_URL.startsWith('http')) {
       db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     } else {
       document.getElementById('alert-setup').classList.remove('hidden');
-      document.getElementById('alert-pesan').innerHTML = 'URL & Anon Key Supabase belum diisi di dalam file <code>index.html</code>.';
+      document.getElementById('alert-pesan').innerHTML = 'URL & Publishable Key Supabase belum diisi di dalam file <code>index.html</code>.';
     }
 
-    // Navigasi Tab
     function bukaTab(namaTab) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('bg-emerald-900'));
@@ -278,14 +313,21 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
       }
       if (data) {
         document.getElementById('alert-setup').classList.add('hidden');
-        config = data;
-        document.getElementById('set-persen').value = data.persen_margin;
-        document.getElementById('set-admin').value = data.biaya_admin;
-        document.getElementById('set-tenor').value = data.tenor_tersedia;
+        config = {
+          tipe_margin: data.tipe_margin || 'BULANAN',
+          persen_margin: data.persen_margin,
+          biaya_admin: data.biaya_admin,
+          tenor_tersedia: data.tenor_tersedia
+        };
+        document.getElementById('set-tipe-margin').value = config.tipe_margin;
+        document.getElementById('set-persen').value = config.persen_margin;
+        document.getElementById('set-admin').value = config.biaya_admin;
+        document.getElementById('set-tenor').value = config.tenor_tersedia;
+        ubahLabelPengaturan();
 
         const selectTenor = document.getElementById('tenor');
         selectTenor.innerHTML = '';
-        data.tenor_tersedia.split(',').forEach(t => {
+        config.tenor_tersedia.split(',').forEach(t => {
           const opt = document.createElement('option');
           opt.value = t.trim();
           opt.textContent = t.trim() + ' Bulan';
@@ -301,6 +343,7 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
       if (!db) return alert('Isi URL & Key Supabase terlebih dahulu!');
       const payload = {
         id: 1,
+        tipe_margin: document.getElementById('set-tipe-margin').value,
         persen_margin: parseFloat(document.getElementById('set-persen').value),
         biaya_admin: parseFloat(document.getElementById('set-admin').value),
         tenor_tersedia: document.getElementById('set-tenor').value
@@ -310,30 +353,39 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
         alert('Pengaturan persentase berhasil diperbarui!');
         muatPengaturan();
       } else {
-        alert('Gagal menyimpan: ' + error.message);
+        alert('Gagal menyimpan (pastikan SQL update kolom tipe_margin sudah dijalankan): ' + error.message);
       }
     });
 
-    // 2. Kalkulator Simulasi Real-Time
+    // 2. Kalkulator Simulasi Real-Time (Detail Tanpa Pembulatan Paksa)
     function hitungSimulasi() {
       const plafon = parseFloat(document.getElementById('plafon').value) || 0;
       const tenor = parseInt(document.getElementById('tenor').value) || 1;
-      const persen = parseFloat(config.persen_margin);
-      const admin = parseFloat(config.biaya_admin);
+      const tipe = config.tipe_margin || 'BULANAN';
+      const persen = parseFloat(config.persen_margin) || 0;
+      const admin = parseFloat(config.biaya_admin) || 0;
 
-      const totalMargin = plafon * (persen / 100) * tenor;
+      let totalMargin = 0;
+      if (tipe === 'KESELURUHAN') {
+        totalMargin = plafon * (persen / 100);
+        document.getElementById('sim-persen').textContent = `${persen}% (Keseluruhan)`;
+        document.getElementById('sim-keterangan-margin').textContent = `Total ${tenor} bln`;
+      } else {
+        totalMargin = plafon * (persen / 100) * tenor;
+        document.getElementById('sim-persen').textContent = `${persen}% / bulan`;
+        document.getElementById('sim-keterangan-margin').textContent = `${tenor} bln × ${persen}%`;
+      }
+
       const totalTagihan = plafon + totalMargin + admin;
-      const angsuranBulanan = Math.ceil(totalTagihan / tenor);
+      const angsuranBulanan = Number((totalTagihan / tenor).toFixed(2));
 
-      document.getElementById('sim-persen').textContent = persen + '% / bulan';
       document.getElementById('sim-pokok').textContent = rupiah(plafon);
-      document.getElementById('sim-tenor-text').textContent = tenor;
       document.getElementById('sim-margin').textContent = rupiah(totalMargin);
       document.getElementById('sim-admin').textContent = rupiah(admin);
       document.getElementById('sim-total').textContent = rupiah(totalTagihan);
       document.getElementById('sim-angsuran').textContent = rupiah(angsuranBulanan);
 
-      return { plafon, tenor, persen, admin, totalTagihan, angsuranBulanan };
+      return { plafon, tenor, tipe, persen, admin, totalTagihan, angsuranBulanan };
     }
 
     // Simpan Pengajuan Baru
@@ -350,6 +402,7 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
         no_hp: document.getElementById('no_hp').value,
         plafon: sim.plafon,
         tenor: sim.tenor,
+        tipe_margin: sim.tipe,
         persen_margin: sim.persen,
         biaya_admin: sim.admin,
         total_tagihan: sim.totalTagihan,
@@ -397,6 +450,10 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
         totPiutang += Number(item.sisa_tagihan);
         totTertagih += (Number(item.total_tagihan) - Number(item.sisa_tagihan));
 
+        const labelMargin = item.tipe_margin === 'KESELURUHAN'
+          ? `${item.persen_margin}% total`
+          : `${item.persen_margin}%/bln`;
+
         const badge = item.status === 'LUNAS'
           ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold">LUNAS</span>'
           : '<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold">AKTIF</span>';
@@ -413,7 +470,7 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
             </td>
             <td class="p-3">
               <div>${rupiah(item.plafon)}</div>
-              <div class="text-xs text-slate-500">${item.tenor} bln (${item.persen_margin}%/bln)</div>
+              <div class="text-xs text-slate-500">${item.tenor} bln (${labelMargin})</div>
             </td>
             <td class="p-3 font-semibold">${rupiah(item.angsuran_per_bulan)}</td>
             <td class="p-3 font-bold text-rose-700">${rupiah(item.sisa_tagihan)}</td>
@@ -431,11 +488,12 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
       document.getElementById('lap-piutang').textContent = rupiah(totPiutang);
     }
 
-    // Proses Pembayaran Angsuran
+    // Proses Pembayaran Angsuran (Mendukung Nominal Detail)
     async function bayarAngsuran(id, nominalDefault, sisaTagihan) {
-      const input = prompt(`Masukkan nominal pembayaran angsuran (Sisa tagihan: ${rupiah(sisaTagihan)}):`, nominalDefault);
+      const saranNominal = Math.min(nominalDefault, sisaTagihan);
+      const input = prompt(`Masukkan nominal pembayaran angsuran (Sisa tagihan: ${rupiah(sisaTagihan)}):`, saranNominal);
       if (!input) return;
-      const bayar = parseFloat(input);
+      const bayar = parseFloat(input.replace(',', '.'));
       if (isNaN(bayar) || bayar <= 0) return alert('Nominal tidak valid!');
 
       const { count } = await db.from('angsuran').select('*', { count: 'exact', head: true }).eq('pembiayaan_id', id);
@@ -444,8 +502,8 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
       const { error: errInsert } = await db.from('angsuran').insert([{ pembiayaan_id: id, angsuran_ke: angsuranKe, jumlah_bayar: bayar }]);
       if (errInsert) return alert('Gagal mencatat angsuran: ' + errInsert.message);
 
-      const sisaBaru = Math.max(0, sisaTagihan - bayar);
-      const statusBaru = sisaBaru === 0 ? 'LUNAS' : 'AKTIF';
+      const sisaBaru = Math.max(0, Number((sisaTagihan - bayar).toFixed(2)));
+      const statusBaru = sisaBaru <= 0 ? 'LUNAS' : 'AKTIF';
       await db.from('pembiayaan').update({ sisa_tagihan: sisaBaru, status: statusBaru }).eq('id', id);
 
       alert(`Pembayaran angsuran ke-${angsuranKe} sebesar ${rupiah(bayar)} berhasil dicatat!`);
@@ -457,6 +515,10 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
       const item = dataPembiayaan.find(p => p.id === id);
       const { data: riwayat } = await db.from('angsuran').select('*').eq('pembiayaan_id', id).order('angsuran_ke', { ascending: true });
 
+      const labelMargin = item.tipe_margin === 'KESELURUHAN'
+        ? `${item.persen_margin}% Keseluruhan`
+        : `${item.persen_margin}% / bulan`;
+
       bukaTab('laporan');
       document.getElementById('area-cetak').classList.remove('hidden');
       document.getElementById('cetak-tanggal').textContent = 'Dicetak pada: ' + new Date().toLocaleDateString('id-ID');
@@ -466,7 +528,7 @@ ALTER TABLE angsuran DISABLE ROW LEVEL SECURITY;`;
           <div><strong>Nama Nasabah:</strong> ${item.nama_pemohon}</div>
           <div><strong>Tanggal Akad:</strong> ${item.tanggal_akad}</div>
           <div><strong>Plafon Pokok:</strong> ${rupiah(item.plafon)}</div>
-          <div><strong>Tenor & Margin:</strong> ${item.tenor} Bulan (${item.persen_margin}%/bln)</div>
+          <div><strong>Tenor & Margin:</strong> ${item.tenor} Bulan (${labelMargin})</div>
           <div><strong>Total Tagihan:</strong> ${rupiah(item.total_tagihan)}</div>
           <div><strong>Angsuran/Bulan:</strong> ${rupiah(item.angsuran_per_bulan)}</div>
           <div><strong>Sisa Tagihan:</strong> ${rupiah(item.sisa_tagihan)}</div>
