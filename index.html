@@ -107,7 +107,7 @@
       <div class="flex flex-wrap justify-between items-center gap-2 mb-4 border-b pb-2">
         <div>
           <h2 class="text-lg font-bold">Daftar Pengajuan, Pembiayaan & Angsuran</h2>
-          <p class="text-xs text-slate-500">Pengajuan baru dari halaman peserta akan muncul berstatus <strong>MENUNGGU ACC</strong>.</p>
+          <p class="text-xs text-slate-500">Klik tombol <strong>ACC</strong> pada jajaran aksi untuk menyetujui pengajuan peserta.</p>
         </div>
         <button onclick="muatDataPembiayaan()" class="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded font-medium">Muat Ulang</button>
       </div>
@@ -328,10 +328,6 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       }).format(num);
     };
 
-    // Aturan Biaya Admin Bertingkat:
-    // >= 5.000.000 -> 50.000
-    // > 1.000.000 dan < 5.000.000 -> 25.000
-    // <= 1.000.000 -> 10.000
     function hitungBiayaAdmin(plafon) {
       if (plafon >= 5000000) return 50000;
       if (plafon > 1000000) return 25000;
@@ -553,7 +549,6 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
         return;
       }
 
-      // Urutkan agar MENUNGGU_ACC selalu tampil paling atas
       data.sort((a, b) => (a.status === 'MENUNGGU_ACC' ? -1 : 1) - (b.status === 'MENUNGGU_ACC' ? -1 : 1));
       dataPembiayaan = data;
       tbody.innerHTML = '';
@@ -561,7 +556,6 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
       let totPlafon = 0, totPiutang = 0, totTertagih = 0;
 
       data.forEach(item => {
-        // Hanya hitung laporan keuangan untuk status AKTIF & LUNAS (bukan yang masih MENUNGGU_ACC)
         if (item.status !== 'MENUNGGU_ACC') {
           totPlafon += Number(item.plafon);
           totPiutang += Number(item.sisa_tagihan);
@@ -582,16 +576,17 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
 
         let badge = '<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold">AKTIF</span>';
         let rowBg = 'hover:bg-slate-50';
-        let tombolUtama = '';
+        let btnAcc = `<button disabled class="bg-slate-200 text-slate-400 px-2.5 py-1 rounded text-xs font-bold cursor-not-allowed" title="Sudah di-ACC">ACC</button>`;
+        let btnBayar = '';
 
         if (item.status === 'LUNAS') {
           badge = '<span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold">LUNAS</span>';
         } else if (item.status === 'MENUNGGU_ACC') {
           badge = '<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">MENUNGGU ACC</span>';
           rowBg = 'bg-blue-50/50 hover:bg-blue-50';
-          tombolUtama = `<button onclick="accPembiayaan('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-bold">ACC</button>`;
+          btnAcc = `<button onclick="accPembiayaan('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-xs font-bold">ACC</button>`;
         } else {
-          tombolUtama = `<button onclick="bayarAngsuran('${item.id}', ${item.angsuran_per_bulan}, ${item.sisa_tagihan})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-bold">Bayar</button>`;
+          btnBayar = `<button onclick="bayarAngsuran('${item.id}', ${item.angsuran_per_bulan}, ${item.sisa_tagihan})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-bold">Bayar</button>`;
         }
 
         tbody.innerHTML += `
@@ -612,7 +607,8 @@ GRANT ALL ON TABLE angsuran TO anon, authenticated;`;
             <td class="p-3">${badge}</td>
             <td class="p-3 text-center whitespace-nowrap">
               <div class="flex justify-center gap-1">
-                ${tombolUtama}
+                ${btnAcc}
+                ${btnBayar}
                 <button onclick="cetakStruk('${item.id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded text-xs">Cetak</button>
                 <button onclick="bukaModalEdit('${item.id}')" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-xs">Edit</button>
                 <button onclick="hapusPembiayaan('${item.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs">Hapus</button>
